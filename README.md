@@ -56,7 +56,7 @@ The [Releases](https://github.com/unpins/tar/releases) page has standalone binar
 
 ### Embedded resources
 
-All compression and crypto code is statically linked into the binary as compiled libraries; there are no runtime data files. The man pages above ride inside the binary (no companion archive).
+There are no runtime data files; the man pages above are embedded in the binary.
 
 ### Crypto backend per platform
 
