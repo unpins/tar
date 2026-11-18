@@ -147,24 +147,24 @@
         let
           cross = unpins-lib.lib.mingwStaticCross pkgs;
           la = cross.libarchive.override { xarSupport = false; };
-          noOpenssl = pkgs.lib.filter
-            (d: !(pkgs.lib.hasInfix "openssl" (d.name or "")));
+          # openssl is never linked under --without-openssl, and lzo is
+          # opt-in in libarchive's configure, which nixpkgs doesn't pass.
+          unused = pkgs.lib.filter (d: !(pkgs.lib.any (n: pkgs.lib.hasInfix n (d.name or "")) [ "openssl" "lzo" ]));
         in
         la.overrideAttrs (old: {
-          # Drop openssl (never linked under --without-openssl, and otherwise
-          # dragged into the windows mega). No extra crypto backend on windows
-          # either (--without-mbedtls) — same nixpkgs-mbedtls portability story as
-          # darwin; tar's core formats/compression are unaffected.
-          buildInputs = noOpenssl (old.buildInputs or [ ]);
-          propagatedBuildInputs = noOpenssl (old.propagatedBuildInputs or [ ]);
+          # Drop openssl and lzo (otherwise dragged into the windows mega).
+          # No extra crypto backend on windows either (--without-mbedtls) — same
+          # nixpkgs-mbedtls portability story as darwin; tar's core
+          # formats/compression are unaffected.
+          buildInputs = unused (old.buildInputs or [ ]);
+          propagatedBuildInputs = unused (old.propagatedBuildInputs or [ ]);
           configureFlags = (old.configureFlags or [ ]) ++ [
             "--without-openssl"
             "--without-mbedtls"
           ];
-          preFixup = ''
-            sed -i $lib/lib/libarchive.la \
-              -e 's|-llzo2|-L${cross.lzo}/lib -llzo2|'
-          '';
+          # nixpkgs' preFixup points `-llzo2`/openssl in libarchive.la at the
+          # store; neither is linked here.
+          preFixup = "";
           postInstall = (old.postInstall or "") + ''
             mv "$out/bin/bsdtar.exe" "$out/bin/tar.exe"
             find "$out/bin" -type f -not -name "tar.exe" -delete
