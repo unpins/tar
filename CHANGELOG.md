@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### Added
+
+- `bsdcat`, `bsdcpio` and `bsdunzip` (not on Windows, where upstream hasn't
+  ported it), libarchive's other programs, with their man pages;
+  `unpin install tar` creates their commands.
+
 ## [3.8.9-1] - 2026-09-26
 
 ### Changed

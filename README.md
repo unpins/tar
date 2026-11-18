@@ -11,9 +11,9 @@ Part of the [unpins](https://unpins.org) catalog; install it with [`unpin`](http
 
 ## Why bsdtar instead of GNU tar?
 
-GNU tar (`gnutar`) handles compressed archives by forking to external `gzip` / `xz` / `bzip2` / `zstd` binaries — that breaks the single-binary distribution model. `bsdtar` links zlib / liblzma / libbz2 / libzstd directly and handles every common format in-process.
+GNU tar (`gnutar`) handles compressed archives by forking to external `gzip` / `xz` / `bzip2` / `zstd` binaries — that breaks the single-binary distribution model. `bsdtar` links zlib / liblzma / libbz2 / libzstd directly and handles gzip, bzip2, xz, lzma and zstd in-process.
 
-The command line is compatible for everyday use (`-c`, `-x`, `-t`, `-z`, `-j`, `-J`, `--zstd`, …). For GNU-tar-specific flags (`--owner=`, `--no-same-owner`, etc.) consult `man bsdtar`.
+The command line is compatible for everyday use (`-c`, `-x`, `-t`, `-z`, `-j`, `-J`, `--zstd`, …). Some GNU tar flags have no bsdtar equivalent (`--transform`, `--wildcards`, `--listed-incremental`); see `unpin man tar` for what bsdtar takes instead (e.g. `-s` for renaming).
 
 ## Usage
 
@@ -23,15 +23,22 @@ Run the `tar` program with [unpin](https://github.com/unpins/unpin):
 unpin tar -czf archive.tar.gz dir/
 ```
 
+libarchive's other programs ride along: `bsdcat` (decompress to stdout),
+`bsdcpio` (cpio archives) and, on Linux and macOS, `bsdunzip` (zip
+extraction; upstream hasn't ported it to Windows). Run one with
+`unpin tar --unpin-program=bsdcpio …`.
+
 To install it onto your PATH:
 
 ```bash
 unpin install tar
 ```
 
+Installing creates the `tar`, `bsdtar`, `bsdcat`, `bsdcpio` and `bsdunzip` commands (no `bsdunzip` on Windows).
+
 ## Man pages
 
-`tar.1` (the bsdtar command manual), `tar.5`, and `libarchive-formats.5` are embedded in the binary — read them with `unpin man tar`. libarchive's C-library API pages (`archive_*.3`) and the man pages for the sibling programs it normally installs (`bsdcat`/`bsdcpio`/`bsdunzip`, which we don't ship) are dropped.
+`tar.1` (the bsdtar command manual), `bsdcat.1`, `bsdcpio.1`, `bsdunzip.1`, `tar.5` and `libarchive-formats.5` are embedded in the binary — read them with `unpin man tar`, e.g. `unpin man tar bsdcpio`. libarchive's C-library API pages (`archive_*.3`) are dropped.
 
 ## Build locally
 
@@ -58,6 +65,10 @@ The [Releases](https://github.com/unpins/tar/releases) page has standalone binar
 
 There are no runtime data files; the man pages above are embedded in the binary.
 
+### External compressors
+
+`--lz4`, `--lzop`, `--lrzip` and `--grzip` run the external program of the same name, which must be on the PATH: nixpkgs builds libarchive without liblz4 and liblzo2, and lrzip/grzip have no library.
+
 ### Crypto backend per platform
 
 libarchive uses crypto for hash verification (mtree/xar SHA digests) and for AES-encrypted ZIP/7z entries. Each platform picks the lightest source that supports those primitives:
@@ -74,4 +85,4 @@ AES-256 encrypted ZIP extraction (`tar -xf foo.zip --passphrase=…`), encrypted
 
 ### Tests
 
-libarchive's `make check` isn't wired: its core archive/compression tests pass, but the filename-encoding tests (legacy charsets such as CP866/CP932/KOI8R/eucJP/CP1251) fail under musl's limited `iconv` with no locale data in the build sandbox — not a `tar` defect. The release smoke test exercises a create/list round-trip.
+- **Tests:** the bsdtar, bsdcpio, bsdcat and bsdunzip suites run on native builds (0 failures under static-musl) and are skipped on cross targets the build host can't execute. libarchive's library suite is left out: 60 of its 697 cases convert filenames through legacy charsets (KOI8-R, CP1251, CP932, eucJP), and musl has only C and UTF-8 locales.

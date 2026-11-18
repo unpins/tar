@@ -11,8 +11,9 @@
   # libarchive's bsdtar instead of GNU tar (gnutar): GNU tar forks to
   # external gzip/xz/bzip2/zstd binaries via compress.c, which breaks the
   # single-binary policy. bsdtar links zlib/liblzma/libbz2/libzstd and
-  # handles every common format in-process. Drop the other utils libarchive
-  # installs (bsdcat/bsdcpio/bsdunzip) so the package stays one binary.
+  # handles every common format in-process. libarchive's other programs
+  # (bsdcat/bsdcpio/bsdunzip) ride the same multicall; the catalog's canonical
+  # `cpio` and `unzip` are other packages.
   #
   # Crypto backend: **mbedtls** instead of openssl — policy + the
   # platform-conditional dep are in docs/crypto-backend.md. tar-specific:
@@ -43,14 +44,17 @@
       #     rename had left it as a name the user can run with nothing to read.
       #   * tar.5, libarchive-formats.5  — the two format pages bsdtar.1's
       #     SEE ALSO cites (and the only ones a tar user consults).
-      # Drops libarchive's 34 archive_*.3 / libarchive*.3 C-library API pages
-      # and the bsdcat/bsdcpio/bsdunzip.1 pages for the sibling tools we delete.
+      #   * bsdcat.1, bsdcpio.1, bsdunzip.1 — the other three programs.
+      # Drops libarchive's 34 archive_*.3 / libarchive*.3 C-library API pages.
       # man is uncompressed at postInstall (compression runs later in
       # fixupPhase), so rename + prune the raw pages here.
       manCurate = ''
         mv "$out/share/man/man1/bsdtar.1" "$out/share/man/man1/tar.1"
         find "$out/share/man" -type f \
           ! -path '*/man1/tar.1' \
+          ! -path '*/man1/bsdcat.1' \
+          ! -path '*/man1/bsdcpio.1' \
+          ! -path '*/man1/bsdunzip.1' \
           ! -path '*/man5/tar.5' \
           ! -path '*/man5/libarchive-formats.5' \
           -delete
@@ -76,10 +80,16 @@
       multicall = {
         # The `.exe` on the engine too, not the nixpkgs mingw-gcc cross.
         windows = true;
-        programs = [{ name = "tar"; linkName = "bsdtar"; aliases = [ "bsdtar" ]; }];
+        programs = [
+          { name = "tar"; linkName = "bsdtar"; aliases = [ "bsdtar" ]; }
+          { name = "bsdcat"; }
+          { name = "bsdcpio"; }
+          # libarchive's configure: "Bsdunzip has not yet been ported for Windows".
+          { name = "bsdunzip"; supportedTarget = h: !(h.isWindows or false); }
+        ];
       };
-      # Upstream nixpkgs attr is `libarchive`; name it so the engine's stdenv
-      # override targets the attr `build` actually uses.
+      # Upstream nixpkgs attr is `libarchive`: the Windows man fallback and the
+      # gc/lto/LLD overlays (inactive under the engine) look the package up by it.
       pkgsAttr = "libarchive";
       # Crypto backend: **mbedtls on linux** (none on darwin/windows). tar shares
       # the catalog's one libarchive (lib.unpinLibarchive), built --with-mbedtls
@@ -93,8 +103,8 @@
       # register only format_tar — it links this exact crypto-enabled libarchive
       # yet references no crypto member. One shared libarchive, deduped by path in
       # the mega; tar keeps its crypto, the fs tools stay lean. darwin/windows
-      # omit mbedtls (nixpkgs-mbedtls doesn't cross/darwin-build cleanly under the
-      # engine cc) — core formats + compression are unaffected there.
+      # need no mbedtls: libarchive uses the platform's own crypto there
+      # (CommonCrypto, CNG), with the same features.
       build = pkgs:
         let
           lib = pkgs.lib // unpins-lib.lib;
@@ -126,21 +136,23 @@
           # the shared copy independently — not only when e2fsprogs happens to be
           # in the same mega. Deduped by path against every other consumer.
           buildInputs = (old.buildInputs or [ ]) ++ [ la ];
-          # Redirect bsdtar's link from the in-tree `libarchive.la` (which libtool
+          # Redirect the four programs' link from the in-tree `libarchive.la` (which libtool
           # resolves to .libs/libarchive.a → LOCALA → internalized per package) to
           # the shared store `.a`. autoreconfHook regenerates Makefile.in from the
           # patched Makefile.am, so patch the .am. libarchive_fe.a stays in-tree
           # (tiny frontend glue, tar-only — nothing to share); the store .la also
           # carries the transitive compression -l flags, so the link is otherwise
           # unchanged. (libarchive.a still builds in-tree via lib_LTLIBRARIES but
-          # bsdtar no longer links it.)
+          # no program links it.) Inline, not a .patch: it names a store path.
           postPatch = (old.postPatch or "") + ''
             substituteInPlace Makefile.am \
-              --replace-fail 'bsdtar_LDADD= libarchive.la' 'bsdtar_LDADD= ${la.lib}/lib/libarchive.la'
+              --replace-fail 'bsdtar_LDADD= libarchive.la' 'bsdtar_LDADD= ${la.lib}/lib/libarchive.la' \
+              --replace-fail 'bsdcpio_LDADD= libarchive_fe.la libarchive.la' 'bsdcpio_LDADD= libarchive_fe.la ${la.lib}/lib/libarchive.la' \
+              --replace-fail 'bsdcat_LDADD= libarchive_fe.la libarchive.la' 'bsdcat_LDADD= libarchive_fe.la ${la.lib}/lib/libarchive.la' \
+              --replace-fail 'bsdunzip_LDADD= libarchive_fe.la libarchive.la' 'bsdunzip_LDADD= libarchive_fe.la ${la.lib}/lib/libarchive.la'
           '';
           postInstall = (old.postInstall or "") + ''
             mv "$out/bin/bsdtar" "$out/bin/tar"
-            find "$out/bin" -type f -not -name tar -delete
           '' + manCurate;
         });
       windowsBuild = pkgs:
@@ -167,7 +179,7 @@
           preFixup = "";
           postInstall = (old.postInstall or "") + ''
             mv "$out/bin/bsdtar.exe" "$out/bin/tar.exe"
-            find "$out/bin" -type f -not -name "tar.exe" -delete
+            rm -f "$out/share/man/man1/bsdunzip.1"
           '' + manCurate;
         });
     };
