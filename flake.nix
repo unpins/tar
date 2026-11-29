@@ -178,6 +178,10 @@
           # nixpkgs-mbedtls portability story as darwin. lz4 and lzo linked, as
           # in lib.unpinLibarchive.
           buildInputs = unused (old.buildInputs or [ ]) ++ [ cross.lz4 ];
+          # No filter runs an external program: lrzip and grzip report
+          # "not supported by this build" (lrzip does not build on Windows,
+          # grzip has no library anywhere).
+          patches = (old.patches or [ ]) ++ [ unpins-lib.lib.unpinLibarchiveNoExternal ];
           propagatedBuildInputs = unused (old.propagatedBuildInputs or [ ]);
           configureFlags = (old.configureFlags or [ ]) ++ [
             "--without-openssl"
