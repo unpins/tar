@@ -67,7 +67,7 @@ There are no runtime data files; the man pages above are embedded in the binary.
 
 ### External compressors
 
-`--lrzip` and `--grzip` run the external program of the same name, which must be on the PATH: neither has a library.
+lrzip (`--lrzip`, `.tar.lrz`) is built in on Linux and macOS. On Windows, where lrzip does not build, it needs an `lrzip` program on the PATH. `--grzip` always needs an external `grzip`: it has no library and no package to build from.
 
 ### Crypto backend per platform
 

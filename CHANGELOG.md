@@ -12,6 +12,8 @@
 
 - lz4 and lzop compression (`--lz4`, `--lzop`, `.tar.lz4`, `.tar.lzo`) are
   built in. They needed an external `lz4` or `lzop` program before.
+- lrzip compression (`--lrzip`, `.tar.lrz`) is built in on Linux and macOS.
+  It needed an external `lrzip` program before.
 
 ## [3.8.9-1] - 2026-09-26
 
