@@ -15,6 +15,11 @@
 - lrzip compression (`--lrzip`, `.tar.lrz`) is built in on Linux and macOS.
   It needed an external `lrzip` program before.
 
+### Removed
+
+- grzip (`--grzip`, `.grz`), and lrzip on Windows: they ran an external
+  program and now report "not supported by this build".
+
 ## [3.8.9-1] - 2026-09-26
 
 ### Changed

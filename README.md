@@ -65,9 +65,9 @@ The [Releases](https://github.com/unpins/tar/releases) page has standalone binar
 
 There are no runtime data files; the man pages above are embedded in the binary.
 
-### External compressors
+### Compression formats
 
-lrzip (`--lrzip`, `.tar.lrz`) is built in on Linux and macOS. On Windows, where lrzip does not build, it needs an `lrzip` program on the PATH. `--grzip` always needs an external `grzip`: it has no library and no package to build from.
+No format runs an external program. lrzip (`--lrzip`, `.tar.lrz`) is built in on Linux and macOS; lrzip does not build on Windows, so there it reports "lrzip compression is not supported by this build". grzip (`--grzip`) is not included on any platform: it has no library and no package to build from. `--use-compress-program` still runs the program you name.
 
 ### Crypto backend per platform
 
