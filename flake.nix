@@ -87,6 +87,16 @@
           # libarchive's configure: "Bsdunzip has not yet been ported for Windows".
           { name = "bsdunzip"; supportedTarget = h: !(h.isWindows or false); }
         ];
+        # lrzip has no library, so libarchive runs the program for --lrzip and
+        # .lrz input. Folded here, its patched spawn calls this copy in the
+        # child instead (nix-lib unpinLibarchive). Not on Windows: lrzip does
+        # not build there. libzpaq inside it is C++.
+        hiddenModules = pkgs: [{
+          package = "lrzip";
+          build = pkgs.pkgsStatic.lrzip;
+          programs = [{ name = "lrzip"; }];
+          requires.cxx = true;
+        }];
       };
       # Upstream nixpkgs attr is `libarchive`: the Windows man fallback and the
       # gc/lto/LLD overlays (inactive under the engine) look the package up by it.
