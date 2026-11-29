@@ -11,7 +11,7 @@ Part of the [unpins](https://unpins.org) catalog; install it with [`unpin`](http
 
 ## Why bsdtar instead of GNU tar?
 
-GNU tar (`gnutar`) handles compressed archives by forking to external `gzip` / `xz` / `bzip2` / `zstd` binaries — that breaks the single-binary distribution model. `bsdtar` links zlib / liblzma / libbz2 / libzstd directly and handles gzip, bzip2, xz, lzma and zstd in-process.
+GNU tar (`gnutar`) handles compressed archives by forking to external `gzip` / `xz` / `bzip2` / `zstd` binaries — that breaks the single-binary distribution model. `bsdtar` links zlib / liblzma / libbz2 / libzstd / liblz4 / liblzo2 directly and handles gzip, bzip2, xz, lzma, zstd, lz4 and lzop in-process.
 
 The command line is compatible for everyday use (`-c`, `-x`, `-t`, `-z`, `-j`, `-J`, `--zstd`, …). Some GNU tar flags have no bsdtar equivalent (`--transform`, `--wildcards`, `--listed-incremental`); see `unpin man tar` for what bsdtar takes instead (e.g. `-s` for renaming).
 
@@ -67,7 +67,7 @@ There are no runtime data files; the man pages above are embedded in the binary.
 
 ### External compressors
 
-`--lz4`, `--lzop`, `--lrzip` and `--grzip` run the external program of the same name, which must be on the PATH: nixpkgs builds libarchive without liblz4 and liblzo2, and lrzip/grzip have no library.
+`--lrzip` and `--grzip` run the external program of the same name, which must be on the PATH: neither has a library.
 
 ### Crypto backend per platform
 

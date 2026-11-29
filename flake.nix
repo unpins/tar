@@ -10,7 +10,7 @@
 
   # libarchive's bsdtar instead of GNU tar (gnutar): GNU tar forks to
   # external gzip/xz/bzip2/zstd binaries via compress.c, which breaks the
-  # single-binary policy. bsdtar links zlib/liblzma/libbz2/libzstd and
+  # single-binary policy. bsdtar links zlib/liblzma/libbz2/libzstd/liblz4/liblzo2 and
   # handles every common format in-process. libarchive's other programs
   # (bsdcat/bsdcpio/bsdunzip) ride the same multicall; the catalog's canonical
   # `cpio` and `unzip` are other packages.
