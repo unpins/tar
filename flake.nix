@@ -65,6 +65,9 @@
     unpins-lib.lib.mkStandaloneFlake {
       inherit self;
       name = "tar";
+      # bsdtar (libarchive) is BSD-2-Clause; liblzo2 and lrzip
+      # (GPL-2.0-or-later) make the binary GPL-2.0-or-later.
+      license = "GPL-2.0-or-later";
       smoke = [ "--version" ];
       smokePattern = "^bsdtar [0-9]+\\.[0-9]+";
 
